@@ -97,6 +97,8 @@ class _IndiceLexico:
                 'definicion': t.definicion or '',
                 'pos': t.pos or '',
                 'tipo_morfema': t.tipo_morfema,
+                'verificado': bool(getattr(t, 'verificado', True)),
+                'origen': getattr(t, 'origen', 'comunidad') or 'comunidad',
                 'nt': normalizar(t.termino),
                 'nsin': [normalizar(s) for s in (t.sinonimos or []) if isinstance(s, str) and normalizar(s)],
                 'nes': _variantes_es(es),
@@ -134,13 +136,33 @@ def indice(codigo: str) -> _IndiceLexico:
 UMBRAL_APROX = 0.86
 
 
+TOPE_NO_VERIFICADO = 72   # un término por verificar nunca se muestra como «seguro»
+ORIGEN_TXT = {'ia': 'sugerido por IA', 'estadistico': 'deducido de las frases del glosario', 'patron': 'construido por patrón',
+              'taller': 'taller de lengua', 'documento': 'documento fuente', 'comunidad': 'comunidad'}
+
+
 def _resultado(e: Dict, confianza: int, nivel: str, coincidencia: str, fuente: str = 'glosario', nota: str = '') -> Dict:
+    verificado = e.get('verificado', True)
+    if not verificado:
+        confianza = min(confianza, TOPE_NO_VERIFICADO)
+        aviso = f"Término por verificar ({ORIGEN_TXT.get(e.get('origen', ''), e.get('origen', ''))}): aún no lo confirmó un hablante."
+        nota = f'{nota} {aviso}'.strip() if nota else aviso
     return {
         'termino': e['termino'], 'termino_es': e['termino_es'], 'definicion': e['definicion'], 'pos': e['pos'],
         'score': round(confianza / 100, 4), 'confianza': confianza, 'nivel': nivel, 'fuente': fuente,
         'coincidencia': coincidencia, 'nota': nota,
         'hipotesis': (e.get('tipo_morfema') or '') == 'hipótesis',
+        'verificado': verificado, 'origen': e.get('origen', 'comunidad'),
     }
+
+
+def estado_termino(codigo: str, termino: str) -> Dict:
+    """{'verificado', 'origen'} de un término por su forma exacta (para marcar también los hallazgos semánticos)."""
+    nt = normalizar(termino)
+    for e in indice(codigo).entradas:
+        if e['nt'] == nt:
+            return {'verificado': e.get('verificado', True), 'origen': e.get('origen', 'comunidad')}
+    return {'verificado': True, 'origen': 'comunidad'}
 
 
 def buscar_lexico(texto: str, codigo: str, direccion: str, max_resultados: int = 5, prefijos: bool = False) -> List[Dict]:
@@ -396,7 +418,8 @@ def piezas_en_texto(texto: str, codigo: str, direccion: str, max_n: int = 4) -> 
         for p in range(i, j):
             ocupado[p] = True
         piezas.append({'fragmento': ' '.join(toks_orig[i:j]), 'equivalente': e['termino'] if direccion == 'es_a_lengua' else e['termino_es'],
-                       'termino_lengua': e['termino'], 'termino_es': e['termino_es'], 'inicio': i, 'fin': j})
+                       'termino_lengua': e['termino'], 'termino_es': e['termino_es'], 'inicio': i, 'fin': j,
+                       'verificado': e.get('verificado', True), 'origen': e.get('origen', 'comunidad')})
     # cláusulas: «me duele la cabeza y tengo fiebre» → cada parte se busca como frase (exacta/aproximada/patrón)
     cubiertas = set(range(n)) - {p for p in range(n) if not ocupado[p]}
     clausulas = []
@@ -429,5 +452,6 @@ def piezas_en_texto(texto: str, codigo: str, direccion: str, max_n: int = 4) -> 
                 ocupado[i] = True
             piezas = [p for p in piezas if not (idxs[0] <= p['inicio'] < idxs[-1] + 1)]
             piezas.append({'fragmento': seg, 'equivalente': h['termino'] if direccion == 'es_a_lengua' else h['termino_es'],
-                           'termino_lengua': h['termino'], 'termino_es': h['termino_es'], 'inicio': idxs[0], 'fin': idxs[-1] + 1})
+                           'termino_lengua': h['termino'], 'termino_es': h['termino_es'], 'inicio': idxs[0], 'fin': idxs[-1] + 1,
+                           'verificado': h.get('verificado', True), 'origen': h.get('origen', 'comunidad')})
     return sorted(piezas, key=lambda p: p['inicio'])

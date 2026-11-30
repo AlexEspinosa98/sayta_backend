@@ -167,9 +167,14 @@ class TranslationPipeline:
             prev = candidatos.get(lemma)
             if prev is not None and prev['confianza'] >= conf:
                 continue
+            est = lexico.estado_termino(self._language_code, lemma)
+            if not est['verificado']:
+                conf = min(conf, lexico.TOPE_NO_VERIFICADO)
             candidatos[lemma] = {
                 'termino': lemma, 'termino_es': hit.get('termino_es') or '', 'definicion': hit.get('definicion') or '',
                 'pos': hit.get('pos') or '', 'score': round(raw * weight, 4), 'confianza': conf, 'nivel': nivel_semantico(conf),
-                'fuente': 'semántica', 'coincidencia': query, 'nota': '',
+                'fuente': 'semántica', 'coincidencia': query,
+                'nota': '' if est['verificado'] else f"Término por verificar ({lexico.ORIGEN_TXT.get(est['origen'], est['origen'])}): aún no lo confirmó un hablante.",
                 'hipotesis': (hit.get('tipo_morfema') or '') == 'hipótesis',
+                'verificado': est['verificado'], 'origen': est['origen'],
             }

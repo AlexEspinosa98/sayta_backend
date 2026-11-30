@@ -53,7 +53,7 @@ def componer(texto: str, direccion: str, piezas: List[Dict]) -> Dict:
         p = por_inicio.get(i)
         if p is not None and int(p['fin']) > i:
             equivalente = p['termino_lengua'] if direccion == 'es_a_lengua' else p['termino_es']
-            segmentos.append({'texto': equivalente, 'tipo': 'pieza', 'origen': p['fragmento'],
+            segmentos.append({'texto': equivalente, 'tipo': 'pieza', 'origen': p['fragmento'], 'verificado': p.get('verificado', True),
                               'termino_lengua': p['termino_lengua'], 'termino_es': p['termino_es']})
             cubiertos += int(p['fin']) - i
             i = int(p['fin'])
@@ -78,4 +78,5 @@ def componer(texto: str, direccion: str, piezas: List[Dict]) -> Dict:
         'cobertura': round(cubiertos / palabras, 3) if palabras else 0.0,
         'completa': all(s['tipo'] == 'pieza' for s in segmentos) and bool(segmentos),
         'piezas_audio': [s['termino_lengua'] for s in segmentos if s['tipo'] == 'pieza'],
+        'por_verificar': [s['termino_lengua'] for s in segmentos if s['tipo'] == 'pieza' and not s.get('verificado', True)],
     }

@@ -282,6 +282,7 @@ class TerminoLengViewSet(PermisoPorAccionMixin, viewsets.ModelViewSet):
     mapa_accion_permiso = {
         **PermisoPorAccionMixin.mapa_accion_permiso,
         'restaurar': 'editar',
+        'verificar': 'editar',
         'carga_masiva': 'carga_masiva',
         'glosarios': 'ver',
     }
@@ -291,7 +292,7 @@ class TerminoLengViewSet(PermisoPorAccionMixin, viewsets.ModelViewSet):
     )
     pagination_class = StandardPagination
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['lengua', 'activo', 'pos']
+    filterset_fields = ['lengua', 'activo', 'pos', 'verificado', 'origen']
     search_fields = ['termino', 'definicion']
     ordering_fields = ['termino', 'created_at', 'updated_at']
     ordering = ['termino']
@@ -331,6 +332,27 @@ class TerminoLengViewSet(PermisoPorAccionMixin, viewsets.ModelViewSet):
         termino = self.get_object()
         termino.activo = True
         termino.save(update_fields=['activo'])
+        return Response(TerminoLengSerializer(termino).data)
+
+    @extend_schema(
+        tags=['Términos Lengua'],
+        summary='Marcar un término como verificado (o quitarle la marca)',
+        description='Body: {"verificado": true|false, "activar": true}. Al verificar se guarda quién y cuándo; con `activar` también se pone activo.',
+        responses={200: TerminoLengSerializer},
+    )
+    @action(detail=True, methods=['post'], url_path='verificar')
+    def verificar(self, request, pk=None):
+        from django.utils import timezone
+        termino = self.get_object()
+        valor = request.data.get('verificado', True)
+        termino.verificado = bool(valor) if not isinstance(valor, str) else valor.lower() in ('1', 'true', 'si', 'sí')
+        termino.verificado_por = request.user if termino.verificado else None
+        termino.verificado_en = timezone.now() if termino.verificado else None
+        campos = ['verificado', 'verificado_por', 'verificado_en']
+        if request.data.get('activar') and termino.verificado:
+            termino.activo = True
+            campos.append('activo')
+        termino.save(update_fields=campos)
         return Response(TerminoLengSerializer(termino).data)
 
     @extend_schema(

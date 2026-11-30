@@ -1,5 +1,6 @@
 import uuid
 
+from django.conf import settings
 from django.db import models
 
 
@@ -72,6 +73,21 @@ class TerminoLeng(models.Model):
     ejemplos = models.JSONField(default=list, blank=True)
     tipo_morfema = models.CharField(max_length=50, null=True, blank=True)
     activo = models.BooleanField(default=True, db_index=True)
+    # Procedencia y confianza del término: lo sugerido por la IA o deducido de frases queda «por verificar»
+    # hasta que un hablante lo confirme; el traductor lo muestra con esa marca y con menos confianza.
+    ORIGEN_CHOICES = [
+        ('comunidad', 'Comunidad / hablante'),
+        ('taller', 'Taller de lengua'),
+        ('documento', 'Documento o glosario fuente'),
+        ('ia', 'Sugerido por IA'),
+        ('estadistico', 'Deducido de frases (estadística)'),
+        ('patron', 'Construido por patrón'),
+    ]
+    origen = models.CharField(max_length=20, choices=ORIGEN_CHOICES, default='comunidad', db_index=True)
+    verificado = models.BooleanField(default=True, db_index=True)
+    nota_origen = models.TextField(blank=True, default='')
+    verificado_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='terminos_verificados')
+    verificado_en = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

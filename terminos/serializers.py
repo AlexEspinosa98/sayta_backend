@@ -75,9 +75,10 @@ class TerminoLengSerializer(serializers.ModelSerializer):
             'lengua', 'lengua_detail',
             'termino', 'definicion', 'pos',
             'sinonimos', 'ejemplos', 'tipo_morfema',
-            'activo', 'created_at', 'updated_at',
+            'activo', 'origen', 'verificado', 'nota_origen', 'verificado_por', 'verificado_en',
+            'created_at', 'updated_at',
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'created_at', 'updated_at', 'verificado_por', 'verificado_en']
 
     @extend_schema_field(serializers.DictField(allow_null=True))
     def get_termino_es_detail(self, obj):
@@ -108,7 +109,7 @@ class TerminoLengCreateSerializer(serializers.ModelSerializer):
             'termino_es', 'lengua',
             'termino', 'definicion', 'pos',
             'sinonimos', 'ejemplos', 'tipo_morfema',
-            'activo',
+            'activo', 'origen', 'verificado', 'nota_origen',
         ]
         read_only_fields = ['id']
 
