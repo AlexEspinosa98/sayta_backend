@@ -7,7 +7,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('traduccion', '0001_initial'),
-        ('terminos', '__latest__'),
+        ('terminos', '0001_initial'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

@@ -6,7 +6,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('traduccion', '0002_historial_termino'),
-        ('terminos', '__latest__'),
+        ('terminos', '0001_initial'),
     ]
 
     operations = [
