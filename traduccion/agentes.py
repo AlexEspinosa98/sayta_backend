@@ -207,6 +207,9 @@ def verificar(texto: str, direccion: str, lengua_codigo: str, lengua_nombre: str
         if valida and piezas:
             cobertura = sum(len(p['fragmento']) for p in piezas) / max(len(texto), 1)
             ver['confianza'] = min(conf_llm, int(40 + 50 * min(cobertura, 1)))
+            dudosas = [p['termino_lengua'] for p in piezas if not p.get('verificado', True)]
+            if dudosas:  # una pieza por verificar contagia a toda la frase compuesta
+                ver['confianza'] = min(ver['confianza'], lexico.TOPE_NO_VERIFICADO - 10)
             ver['eleccion'] = None
             ver['traduccion_final'] = final
             ver['estado'] = 'compuesta'
@@ -214,7 +217,8 @@ def verificar(texto: str, direccion: str, lengua_codigo: str, lengua_nombre: str
             compuesto = {'termino': termino, 'termino_es': es, 'pos': 'FRS',
                          'definicion': 'Traducción compuesta por el verificador a partir de piezas del glosario: ' + '; '.join(f'«{p["fragmento"]}» = {p["equivalente"]}' for p in piezas[:8]) + '. Conviene confirmarla con un hablante.',
                          'score': round(ver['confianza'] / 100, 4), 'confianza': ver['confianza'], 'nivel': 'compuesta', 'fuente': 'verificador',
-                         'coincidencia': texto, 'nota': 'Compuesta a partir de piezas del glosario; verificar con hablante.', 'hipotesis': False, 'verificado': True}
+                         'coincidencia': texto, 'hipotesis': False, 'verificado': not dudosas,
+                         'nota': 'Compuesta a partir de piezas del glosario; verificar con hablante.' + (f" Incluye términos por verificar: {', '.join(dudosas[:4])}." if dudosas else '')}
             nuevos = [compuesto] + nuevos
         else:
             ver['estado'] = 'rechazada'
